@@ -1,7 +1,7 @@
 // Hide the extra console window on Windows release builds (no effect on Linux).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, PermissionKind, PermissionResponse};
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
@@ -10,7 +10,13 @@ const START_URL: &str = "https://claude.ai/messages";
 /// Hosts that stay inside the app window. Everything else opens in the default browser.
 /// Sign-in providers are included so logging in works inside the window.
 fn is_in_app_host(host: &str) -> bool {
-    const SUFFIXES: &[&str] = &["claude.ai", "anthropic.com", "claudeusercontent.com"];
+    // hcaptcha.com: claude.ai's "verify your browser" check runs in iframes from there.
+    const SUFFIXES: &[&str] = &[
+        "claude.ai",
+        "anthropic.com",
+        "claudeusercontent.com",
+        "hcaptcha.com",
+    ];
     const EXACT: &[&str] = &["accounts.google.com", "appleid.apple.com"];
     EXACT.contains(&host)
         || SUFFIXES
@@ -28,6 +34,7 @@ fn stays_in_app(url: &Url) -> bool {
 }
 
 fn open_externally(app: &AppHandle, url: &Url) {
+    eprintln!("claude-duet: kept out of window: {url}");
     // Only hand ordinary web links and mail links to the desktop.
     if matches!(url.scheme(), "http" | "https" | "mailto") {
         if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
@@ -60,6 +67,11 @@ fn main() {
             .inner_size(1100.0, 800.0)
             .min_inner_size(420.0, 500.0)
             .center()
+            // Let claude.ai show desktop notifications; other permissions keep WebKit's default.
+            .on_permission_request(|_, kind| match kind {
+                PermissionKind::Notifications => PermissionResponse::Allow,
+                _ => PermissionResponse::Default,
+            })
             // Link clicks / redirects in the main window.
             .on_navigation(move |url| {
                 if stays_in_app(url) {
