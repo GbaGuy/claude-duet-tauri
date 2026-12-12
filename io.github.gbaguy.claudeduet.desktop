@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Claude Duet
+Comment=Claude Duet in its own window
+# install.sh rewrites this to the full path of the installed binary.
+Exec=claude-duet
+Icon=io.github.gbaguy.claudeduet
+Terminal=false
+Categories=Network;Chat;
+StartupWMClass=claude-duet
+StartupNotify=true

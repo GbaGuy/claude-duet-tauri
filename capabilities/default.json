@@ -1,0 +1,7 @@
+{
+  "$schema": "https://schema.tauri.app/config/2/capability",
+  "identifier": "default",
+  "description": "No IPC permissions are granted to the remote claude.ai page. Link handling happens in Rust.",
+  "windows": ["main"],
+  "permissions": []
+}
